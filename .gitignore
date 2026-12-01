@@ -1,0 +1,32 @@
+# Dependencies
+node_modules/
+
+# Build output
+.next/
+out/
+build/
+dist/
+target/
+*.tsbuildinfo
+
+# Next.js
+next-env.d.ts
+
+# Environment / secrets
+.env
+.env.local
+.env*.local
+
+# Local dev database (embedded Postgres binaries + data)
+backend/.devdata/
+
+# Go
+*.exe
+*.test
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
