@@ -199,6 +199,18 @@ type OrderItemInput struct {
 	Discount  model.Money
 }
 
+// OrderExists reports whether an order exists, without loading its payload.
+// It is a single indexed lookup, so it is cheap enough to run before a page
+// streams its loading skeleton.
+func (s *Store) OrderExists(ctx context.Context, id string) (bool, error) {
+	var exists bool
+	err := s.db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM orders WHERE id = $1)`, id).Scan(&exists)
+	if err != nil {
+		return false, fmt.Errorf("order exists: %w", err)
+	}
+	return exists, nil
+}
+
 // CreateOrderInput carries the writable fields of a new order.
 type CreateOrderInput struct {
 	ChannelID       string

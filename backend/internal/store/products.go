@@ -123,6 +123,18 @@ func (s *Store) GetProduct(ctx context.Context, id string) (model.Product, error
 	return p, nil
 }
 
+// ProductExists reports whether a product exists, without loading its payload.
+// It is a single indexed lookup, so it is cheap enough to run before a page
+// streams its loading skeleton.
+func (s *Store) ProductExists(ctx context.Context, id string) (bool, error) {
+	var exists bool
+	err := s.db.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM products WHERE id = $1)`, id).Scan(&exists)
+	if err != nil {
+		return false, fmt.Errorf("product exists: %w", err)
+	}
+	return exists, nil
+}
+
 // CreateProductInput carries the writable fields of a product.
 type CreateProductInput struct {
 	SKU         string

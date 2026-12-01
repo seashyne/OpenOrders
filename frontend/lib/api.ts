@@ -134,6 +134,51 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
   return payload as T;
 }
 
+/**
+ * Asks the API whether a record exists.
+ *
+ * The endpoint answers `200 {"exists": true|false}` for every id, so a
+ * `404` can only mean the endpoint itself is missing (an older backend).
+ * In that case we fall back to the full fetch, which is slower but gives
+ * the same answer.
+ */
+async function existsProbe(
+  path: string,
+  fallback: () => Promise<unknown>,
+): Promise<boolean> {
+  let response: Response;
+  try {
+    response = await fetch(`${apiBaseUrl()}${path}`, {
+      cache: "no-store",
+      headers: { Accept: "application/json" },
+    });
+  } catch (cause) {
+    throw new ApiError(
+      "ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ API",
+      0,
+      cause,
+    );
+  }
+
+  if (response.status === 404) {
+    // The probe endpoint is not available — fall back to the full fetch.
+    try {
+      await fallback();
+      return true;
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) return false;
+      throw error;
+    }
+  }
+
+  if (!response.ok) {
+    throw new ApiError(`API error ${response.status}`, response.status, null);
+  }
+
+  const payload = (await response.json()) as { exists?: boolean } | null;
+  return Boolean(payload?.exists);
+}
+
 /** Normalises an envelope that may omit pagination fields. */
 function toEnvelope<T>(raw: PartialListEnvelope<T> | undefined | null): {
   items: T[];
@@ -225,6 +270,19 @@ export function getProduct(id: string): Promise<Product> {
   return request<Product>(`/products/${encodeURIComponent(id)}`, { noStore: true });
 }
 
+/**
+ * Reports whether a product exists, without fetching its payload.
+ *
+ * The detail page has to decide "not found" *before* it starts streaming,
+ * otherwise Next.js answers with 200 and the page is a soft 404. The probe
+ * is a single indexed lookup on the API side, so it stays cheap.
+ */
+export function productExists(id: string): Promise<boolean> {
+  return existsProbe(`/products/${encodeURIComponent(id)}/exists`, () =>
+    getProduct(id),
+  );
+}
+
 export function createProduct(input: ProductInput): Promise<Product> {
   return request<Product>("/products", {
     method: "POST",
@@ -273,6 +331,19 @@ export function listOrders(
 
 export function getOrder(id: string): Promise<Order> {
   return request<Order>(`/orders/${encodeURIComponent(id)}`, { noStore: true });
+}
+
+/**
+ * Reports whether an order exists, without fetching its payload.
+ *
+ * The detail page has to decide "not found" *before* it starts streaming,
+ * otherwise Next.js answers with 200 and the page is a soft 404. The probe
+ * is a single indexed lookup on the API side, so it stays cheap.
+ */
+export function orderExists(id: string): Promise<boolean> {
+  return existsProbe(`/orders/${encodeURIComponent(id)}/exists`, () =>
+    getOrder(id),
+  );
 }
 
 export function createOrder(input: OrderInput): Promise<Order> {

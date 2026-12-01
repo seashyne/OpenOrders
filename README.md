@@ -22,7 +22,8 @@ OpenOrders/
 │       ├── seed/           #   ข้อมูลตัวอย่าง
 │       └── store/          #   data access ต่อ resource
 └── frontend/               # Next.js app (พอร์ต 3000)
-    ├── app/                #   route segments (หน้า + loading states)
+    ├── app/                #   route segments (หน้า + loading states) — route group แยกหน้า dashboard
+    │                       #   กับหน้ารายการ (orders/products) ออกจาก route ของ detail
     ├── components/         #   UI ประกอบ (filters, forms, shell)
     └── lib/                #   api.ts (typed fetch helpers), types.ts, format.ts
 ```
@@ -105,10 +106,12 @@ npm run start
 | GET | `/api/v1/products` | รายการสินค้า (filter: `q`, `category`, `status`) |
 | POST | `/api/v1/products` | สร้างสินค้า |
 | GET | `/api/v1/products/{id}` | รายละเอียดสินค้า |
+| GET | `/api/v1/products/{id}/exists` | เช็คว่าสินค้ามีอยู่จริง (คำตอบเดียว ไม่ดึง payload) |
 | GET | `/api/v1/products/{id}/listings` | การลงสินค้าในแต่ละช่องทาง |
 | GET | `/api/v1/orders` | รายการออเดอร์ (filter + pagination) |
 | POST | `/api/v1/orders` | สร้างออเดอร์ |
 | GET | `/api/v1/orders/{id}` | รายละเอียดออเดอร์ |
+| GET | `/api/v1/orders/{id}/exists` | เช็คว่าออเดอร์มีอยู่จริง (คำตอบเดียว ไม่ดึง payload) |
 | PATCH | `/api/v1/orders/{id}` | แก้ status / payment / fulfillment |
 | POST | `/api/v1/orders/{id}/cancel` | ยกเลิกออเดอร์ |
 | POST | `/api/v1/orders/{id}/items` | เพิ่มรายการสินค้า |
@@ -136,5 +139,14 @@ refunded   -> (จบ)
 
 ## หมายเหตุ
 
-- หน้า detail ของออเดอร์/สินค้าที่ไม่มีอยู่จริง จะแสดงหน้า 404 แต่ HTTP status เป็น `200` เนื่องจาก `loading.tsx` ทำให้ response stream ด้วย 200 ก่อน `notFound()` จะ throw — เป็นพฤติกรรมที่ Next.js ระบุไว้เอง (soft 404) และ Next.js จะ inject `<meta name="robots" content="noindex">` ให้อัตโนมัติ
+- หน้า detail ของออเดอร์/สินค้าที่ไม่มีอยู่จริง ตอบ HTTP status `404` จริงแล้ว โดยยังคง UX ระหว่างโหลดไว้
+  - กลไก: `notFound()` ต้องถูก throw **เหนือ** boundary ของ `loading.tsx` ถ้า throw ข้างใน boundary
+    Next.js จะส่ง response head ด้วย `200` ไปแล้ว (soft 404) หน้า detail จึงย้ายการตรวจสอบไปไว้ใน
+    `app/orders/[id]/layout.tsx` และ `app/products/[id]/layout.tsx` ซึ่งอยู่เหนือ `loading.tsx` ของ segment นั้น
+  - layout ตรวจด้วย `GET /{resource}/{id}/exists` ซึ่งเป็นการ query แค่ PK (ไม่ดึง payload) จึงเร็วพอที่จะ
+    ตอบก่อนเริ่ม stream ตัวข้อมูลจริงยังโหลดใต้ `loading.tsx` ตามเดิม → ผู้ใช้เห็น skeleton ทันที
+  - `loading.tsx` ของหน้ารายการ (orders/products) ถูกย้ายเข้า route group `(list)` เพื่อไม่ให้ครอบคลุม
+    route ของ detail ส่วน `app/loading.tsx` เดิมถูกย้ายไปไว้ที่ `app/(dashboard)/loading.tsx` เพราะถ้ามันอยู่ที่
+    root ทุก route จะกลายเป็น soft 404 ทั้งหมด
+  - Next.js จะ inject `<meta name="robots" content="noindex">` ให้หน้า 404 ของ detail อัตโนมัติ
 - `backend/.devdata/` เก็บ binary ของ PostgreSQL (~118MB) ถูก exclude ใน `.gitignore` แล้ว

@@ -28,6 +28,7 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("GET /api/v1/products", s.listProductsHandler)
 	mux.HandleFunc("POST /api/v1/products", s.createProductHandler)
 	mux.HandleFunc("GET /api/v1/products/{id}", s.getProductHandler)
+	mux.HandleFunc("GET /api/v1/products/{id}/exists", s.productExistsHandler)
 	mux.HandleFunc("PATCH /api/v1/products/{id}", s.updateProductHandler)
 	mux.HandleFunc("DELETE /api/v1/products/{id}", s.deleteProductHandler)
 	mux.HandleFunc("GET /api/v1/products/{id}/listings", s.listListingsHandler)
@@ -36,6 +37,7 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("GET /api/v1/orders", s.listOrdersHandler)
 	mux.HandleFunc("POST /api/v1/orders", s.createOrderHandler)
 	mux.HandleFunc("GET /api/v1/orders/{id}", s.getOrderHandler)
+	mux.HandleFunc("GET /api/v1/orders/{id}/exists", s.orderExistsHandler)
 	mux.HandleFunc("PATCH /api/v1/orders/{id}", s.updateOrderHandler)
 	mux.HandleFunc("POST /api/v1/orders/{id}/cancel", s.cancelOrderHandler)
 	mux.HandleFunc("POST /api/v1/orders/{id}/items", s.addOrderItemHandler)
@@ -279,6 +281,18 @@ func (s *Server) getProductHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, p)
+}
+
+// productExistsHandler reports whether a product exists.
+// The answer is always 200 with an `exists` flag, so a client can tell
+// "not found" apart from "this endpoint is not available".
+func (s *Server) productExistsHandler(w http.ResponseWriter, r *http.Request) {
+	exists, err := s.store.ProductExists(r.Context(), r.PathValue("id"))
+	if err != nil {
+		s.handleStoreError(w, err, "product exists")
+		return
+	}
+	writeJSON(w, http.StatusOK, existsResult{Exists: exists})
 }
 
 // updateProductHandler applies a partial product update.

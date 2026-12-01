@@ -141,6 +141,17 @@ Any subset of writable fields except `sku`.
 ### DELETE /products/{id}
 Returns 204.
 
+### GET /products/{id}/exists
+Existence probe. Always `200`, never `404`:
+
+```json
+{ "exists": true }
+```
+
+One indexed lookup, no payload. The frontend calls it *before* the detail
+page starts streaming, so a missing product can be answered with a real
+`404` status while the loading skeleton is still shown.
+
 ### GET /products/{id}/listings
 Channel listings for this product:
 ```json
@@ -216,6 +227,17 @@ Returns the order object with items.
 ### PATCH /orders/{id}
 Updates mutable fields: `status`, `paymentStatus`, `fulfillmentStatus`, `customerName`, `customerEmail`, `customerPhone`, `shippingAddress`, `shippingFee`, `discount`, `note`.
 Status changes are validated against the transition table below. Returns the updated order.
+
+### GET /orders/{id}/exists
+Existence probe. Always `200`, never `404`:
+
+```json
+{ "exists": true }
+```
+
+One indexed lookup, no payload. The frontend calls it *before* the detail
+page starts streaming, so a missing order can be answered with a real `404`
+status while the loading skeleton is still shown.
 
 ### POST /orders/{id}/cancel
 Cancels the order and restores reserved stock. Returns the updated order.

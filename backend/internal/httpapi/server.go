@@ -32,6 +32,11 @@ type errorBody struct {
 // errInvalidTime signals an unparsable timestamp input.
 var errInvalidTime = errors.New("invalid timestamp")
 
+// existsResult is the payload of the `/{id}/exists` probes.
+type existsResult struct {
+	Exists bool `json:"exists"`
+}
+
 // writeJSON writes a JSON response with the given status code.
 func writeJSON(w http.ResponseWriter, status int, payload any) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")

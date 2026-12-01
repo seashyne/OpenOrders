@@ -141,6 +141,18 @@ func (s *Server) getOrderHandler(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, o)
 }
 
+// orderExistsHandler reports whether an order exists.
+// The answer is always 200 with an `exists` flag, so a client can tell
+// "not found" apart from "this endpoint is not available".
+func (s *Server) orderExistsHandler(w http.ResponseWriter, r *http.Request) {
+	exists, err := s.store.OrderExists(r.Context(), r.PathValue("id"))
+	if err != nil {
+		s.handleStoreError(w, err, "order exists")
+		return
+	}
+	writeJSON(w, http.StatusOK, existsResult{Exists: exists})
+}
+
 // updateOrderRequest is the partial order update payload.
 type updateOrderRequest struct {
 	Status            *string          `json:"status"`
