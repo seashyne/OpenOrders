@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Plus } from "lucide-react";
 import { listChannels, listOrders } from "@/lib/api";
 import { formatDateTime, formatMoney, truncate } from "@/lib/format";
 import type { Channel, ListEnvelope, Order, OrderQuery } from "@/lib/types";
@@ -110,7 +111,13 @@ export default async function OrdersPage({
             ตรวจสอบและจัดการคำสั่งซื้อจากทุกช่องทาง
           </p>
         </div>
-        <p className="text-xs text-slate-400">ทั้งหมด {total} รายการ</p>
+        <div className="flex items-center gap-3">
+          <p className="text-xs text-slate-400">ทั้งหมด {total} รายการ</p>
+          <Link href="/orders/new" className="btn-primary">
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            สร้างออเดอร์
+          </Link>
+        </div>
       </header>
 
       <OrderFilters key={filterKey} channels={channels} initial={filterValues} />
